@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:activiti="http://www.activiti.org/test"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:tns="http://bpmn.io/schema/bpmn"
+                  xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  expressionLanguage="http://www.w3.org/1999/XPath"
+                  id="Definitions_1"
+                  targetNamespace="http://bpmn.io/schema/bpmn"
+                  typeLanguage="http://www.w3.org/2001/XMLSchema">
+
+    <bpmn:process id="vacationProcess" name="" isExecutable="true" isClosed="false" processType="None" camunda:historyTimeToLive="30">
+
+        <bpmn:startEvent id="StartEvent_1" name="Soumission demande"/>
+        <bpmn:sequenceFlow id="Flow_1" sourceRef="StartEvent_1" targetRef="VerifyDays"/>
+
+        <bpmn:serviceTask id="VerifyDays" name="Vérifier jours disponibles" activiti:exclusive="true"
+                          camunda:class="com.amaris.vacation_workflow.delegate.VerifyVacationDaysDelegate"/>
+        <bpmn:sequenceFlow id="Flow_2" sourceRef="VerifyDays" targetRef="Gateway_EnoughDays"/>
+
+        <bpmn:exclusiveGateway id="Gateway_EnoughDays" name="Assez de jours ?" gatewayDirection="Unspecified"/>
+        <bpmn:sequenceFlow id="Flow_Yes" name="Oui" sourceRef="Gateway_EnoughDays" targetRef="ApproveTask">
+            <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${hasEnoughDays == true}]]></bpmn:conditionExpression>
+        </bpmn:sequenceFlow>
+        <bpmn:sequenceFlow id="Flow_No" name="Non" sourceRef="Gateway_EnoughDays" targetRef="SendRejectionEmail">
+            <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${hasEnoughDays == false}]]></bpmn:conditionExpression>
+        </bpmn:sequenceFlow>
+
+        <bpmn:userTask id="ApproveTask" name="Approbation manager" activiti:exclusive="true" camunda:assignee="${managerId}"/>
+        <bpmn:sequenceFlow id="Flow_3" sourceRef="ApproveTask" targetRef="Gateway_Approved"/>
+
+        <bpmn:exclusiveGateway id="Gateway_Approved" name="Approuvé ?" gatewayDirection="Unspecified"/>
+        <bpmn:sequenceFlow id="Flow_Approved" name="Oui" sourceRef="Gateway_Approved" targetRef="UpdateDays">
+            <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${approved == true}]]></bpmn:conditionExpression>
+        </bpmn:sequenceFlow>
+        <bpmn:sequenceFlow id="Flow_Rejected" name="Non" sourceRef="Gateway_Approved" targetRef="SendRejectionEmail">
+            <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${approved == false}]]></bpmn:conditionExpression>
+        </bpmn:sequenceFlow>
+
+        <bpmn:serviceTask id="UpdateDays" name="Mettre à jour jours" activiti:exclusive="true"
+                          camunda:class="com.amaris.vacation_workflow.delegate.UpdateVacationDaysDelegate"/>
+        <bpmn:sequenceFlow id="Flow_4" sourceRef="UpdateDays" targetRef="SendApprovalEmail"/>
+
+        <bpmn:serviceTask id="SendApprovalEmail" name="Envoyer email approbation" activiti:exclusive="true"
+                          camunda:class="com.amaris.vacation_workflow.delegate.SendApprovalEmailDelegate"/>
+        <bpmn:sequenceFlow id="Flow_5" sourceRef="SendApprovalEmail" targetRef="EndEvent_Approved"/>
+
+        <bpmn:endEvent id="EndEvent_Approved" name="Fin"/>
+
+        <bpmn:serviceTask id="SendRejectionEmail" name="Envoyer email rejet" activiti:exclusive="true"
+                          camunda:class="com.amaris.vacation_workflow.delegate.SendRejectionEmailDelegate"/>
+        <bpmn:sequenceFlow id="Flow_7" sourceRef="SendRejectionEmail" targetRef="EndEvent_Rejected"/>
+
+        <bpmn:endEvent id="EndEvent_Rejected" name="Rejet"/>
+
+    </bpmn:process>
+
+    <bpmndi:BPMNDiagram id="Diagram-_1" name="New Diagram"
+                        documentation="background=#2B2D30;count=1;horizontalcount=1;orientation=0;width=842.4;height=1195.2;imageableWidth=832.4;imageableHeight=1185.2;imageableX=5.0;imageableY=5.0">
+        <bpmndi:BPMNPlane bpmnElement="vacationProcess">
+
+            <bpmndi:BPMNShape id="Shape-StartEvent_1" bpmnElement="StartEvent_1">
+                <dc:Bounds x="150.0" y="200.0" width="32.0" height="32.0"/>
+                <bpmndi:BPMNLabel>
+                    <dc:Bounds x="0.0" y="0.0" width="32.0" height="32.0"/>
+                </bpmndi:BPMNLabel>
+            </bpmndi:BPMNShape>
+
+            <bpmndi:BPMNShape id="Shape-VerifyDays" bpmnElement="VerifyDays">
+                <dc:Bounds x="250.0" y="180.0" width="100.0" height="80.0"/>
+                <bpmndi:BPMNLabel>
+                    <dc:Bounds x="0.0" y="0.0" width="100.0" height="80.0"/>
+                </bpmndi:BPMNLabel>
+            </bpmndi:BPMNShape>
+
+            <bpmndi:BPMNShape id="Shape-Gateway_EnoughDays" bpmnElement="Gateway_EnoughDays" isMarkerVisible="false">
+                <dc:Bounds x="400.0" y="200.0" width="32.0" height="32.0"/>
+                <bpmndi:BPMNLabel>
+                    <dc:Bounds x="0.0" y="0.0" width="32.0" height="32.0"/>
+                </bpmndi:BPMNLabel>
+            </bpmndi:BPMNShape>
+
+            <bpmndi:BPMNShape id="Shape-ApproveTask" bpmnElement="ApproveTask">
+                <dc:Bounds x="550.0" y="180.0" width="100.0" height="80.0"/>
+                <bpmndi:BPMNLabel>
+                    <dc:Bounds x="0.0" y="0.0" width="100.0" height="80.0"/>
+                </bpmndi:BPMNLabel>
+            </bpmndi:BPMNShape>
+
+            <bpmndi:BPMNShape id="Shape-Gateway_Approved" bpmnElement="Gateway_Approved" isMarkerVisible="false">
+                <dc:Bounds x="700.0" y="200.0" width="32.0" height="32.0"/>
+                <bpmndi:BPMNLabel>
+                    <dc:Bounds x="0.0" y="0.0" width="32.0" height="32.0"/>
+                </bpmndi:BPMNLabel>
+            </bpmndi:BPMNShape>
+
+            <bpmndi:BPMNShape id="Shape-UpdateDays" bpmnElement="UpdateDays">
+                <dc:Bounds x="850.0" y="180.0" width="100.0" height="80.0"/>
+                <bpmndi:BPMNLabel>
+                    <dc:Bounds x="0.0" y="0.0" width="100.0" height="80.0"/>
+                </bpmndi:BPMNLabel>
+            </bpmndi:BPMNShape>
+
+            <bpmndi:BPMNShape id="Shape-SendApprovalEmail" bpmnElement="SendApprovalEmail">
+                <dc:Bounds x="1000.0" y="180.0" width="100.0" height="80.0"/>
+                <bpmndi:BPMNLabel>
+                    <dc:Bounds x="0.0" y="0.0" width="100.0" height="80.0"/>
+                </bpmndi:BPMNLabel>
+            </bpmndi:BPMNShape>
+
+            <bpmndi:BPMNShape id="Shape-EndEvent_Approved" bpmnElement="EndEvent_Approved">
+                <dc:Bounds x="1150.0" y="200.0" width="32.0" height="32.0"/>
+                <bpmndi:BPMNLabel>
+                    <dc:Bounds x="0.0" y="0.0" width="32.0" height="32.0"/>
+                </bpmndi:BPMNLabel>
+            </bpmndi:BPMNShape>
+
+            <bpmndi:BPMNShape id="Shape-SendRejectionEmail" bpmnElement="SendRejectionEmail">
+                <dc:Bounds x="850.0" y="320.0" width="100.0" height="80.0"/>
+                <bpmndi:BPMNLabel>
+                    <dc:Bounds x="0.0" y="0.0" width="100.0" height="80.0"/>
+                </bpmndi:BPMNLabel>
+            </bpmndi:BPMNShape>
+
+            <bpmndi:BPMNShape id="Shape-EndEvent_Rejected" bpmnElement="EndEvent_Rejected">
+                <dc:Bounds x="1000.0" y="340.0" width="32.0" height="32.0"/>
+                <bpmndi:BPMNLabel>
+                    <dc:Bounds x="0.0" y="0.0" width="32.0" height="32.0"/>
+                </bpmndi:BPMNLabel>
+            </bpmndi:BPMNShape>
+
+            <bpmndi:BPMNEdge id="BPMNEdge_Flow_1" bpmnElement="Flow_1" sourceElement="StartEvent_1" targetElement="VerifyDays">
+                <di:waypoint x="182.0" y="216.0"/>
+                <di:waypoint x="250.0" y="220.0"/>
+            </bpmndi:BPMNEdge>
+
+            <bpmndi:BPMNEdge id="BPMNEdge_Flow_2" bpmnElement="Flow_2" sourceElement="VerifyDays" targetElement="Gateway_EnoughDays">
+                <di:waypoint x="350.0" y="220.0"/>
+                <di:waypoint x="400.0" y="216.0"/>
+            </bpmndi:BPMNEdge>
+
+            <bpmndi:BPMNEdge id="BPMNEdge_Flow_Yes" bpmnElement="Flow_Yes" sourceElement="Gateway_EnoughDays" targetElement="ApproveTask">
+                <di:waypoint x="432.0" y="216.0"/>
+                <di:waypoint x="550.0" y="220.0"/>
+                <bpmndi:BPMNLabel>
+                    <dc:Bounds x="487.0" y="185.0" width="15.0" height="14.0"/>
+                </bpmndi:BPMNLabel>
+            </bpmndi:BPMNEdge>
+
+            <bpmndi:BPMNEdge id="BPMNEdge_Flow_No" bpmnElement="Flow_No" sourceElement="Gateway_EnoughDays" targetElement="SendRejectionEmail">
+                <di:waypoint x="425.0" y="223.0"/>
+                <di:waypoint x="425.0" y="340.0"/>
+                <di:waypoint x="850.0" y="340.0"/>
+                <bpmndi:BPMNLabel>
+                    <dc:Bounds x="487.0" y="325.0" width="15.0" height="14.0"/>
+                </bpmndi:BPMNLabel>
+            </bpmndi:BPMNEdge>
+
+            <bpmndi:BPMNEdge id="BPMNEdge_Flow_3" bpmnElement="Flow_3" sourceElement="ApproveTask" targetElement="Gateway_Approved">
+                <di:waypoint x="650.0" y="220.0"/>
+                <di:waypoint x="700.0" y="216.0"/>
+            </bpmndi:BPMNEdge>
+
+            <bpmndi:BPMNEdge id="BPMNEdge_Flow_Approved" bpmnElement="Flow_Approved" sourceElement="Gateway_Approved" targetElement="UpdateDays">
+                <di:waypoint x="732.0" y="216.0"/>
+                <di:waypoint x="850.0" y="220.0"/>
+                <bpmndi:BPMNLabel>
+                    <dc:Bounds x="787.0" y="185.0" width="15.0" height="14.0"/>
+                </bpmndi:BPMNLabel>
+            </bpmndi:BPMNEdge>
+
+            <bpmndi:BPMNEdge id="BPMNEdge_Flow_Rejected" bpmnElement="Flow_Rejected" sourceElement="Gateway_Approved" targetElement="SendRejectionEmail">
+                <di:waypoint x="725.0" y="223.0"/>
+                <di:waypoint x="725.0" y="340.0"/>
+                <di:waypoint x="850.0" y="340.0"/>
+                <bpmndi:BPMNLabel>
+                    <dc:Bounds x="787.0" y="325.0" width="15.0" height="14.0"/>
+                </bpmndi:BPMNLabel>
+            </bpmndi:BPMNEdge>
+
+            <bpmndi:BPMNEdge id="BPMNEdge_Flow_4" bpmnElement="Flow_4" sourceElement="UpdateDays" targetElement="SendApprovalEmail">
+                <di:waypoint x="950.0" y="220.0"/>
+                <di:waypoint x="1000.0" y="220.0"/>
+            </bpmndi:BPMNEdge>
+
+            <bpmndi:BPMNEdge id="BPMNEdge_Flow_5" bpmnElement="Flow_5" sourceElement="SendApprovalEmail" targetElement="EndEvent_Approved">
+                <di:waypoint x="1100.0" y="220.0"/>
+                <di:waypoint x="1150.0" y="216.0"/>
+            </bpmndi:BPMNEdge>
+
+            <bpmndi:BPMNEdge id="BPMNEdge_Flow_7" bpmnElement="Flow_7" sourceElement="SendRejectionEmail" targetElement="EndEvent_Rejected">
+                <di:waypoint x="950.0" y="360.0"/>
+                <di:waypoint x="1000.0" y="356.0"/>
+            </bpmndi:BPMNEdge>
+
+        </bpmndi:BPMNPlane>
+    </bpmndi:BPMNDiagram>
+</bpmn:definitions>

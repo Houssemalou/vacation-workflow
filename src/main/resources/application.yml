@@ -1,0 +1,45 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: nourichadi70@gmail.com
+    password: snuo vpkw hfne zmvb
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+camunda:
+  bpm:
+    enabled: true
+    process-engine-name: default
+    deployment-resource-pattern: classpath*:**/*.bpmn
+    admin-user:
+      id: admin
+      password: admin
+    filter:
+      create: All tasks
+    authorization:
+      enabled: true
+    default-serialization-format: application/json
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui
+  api-info:
+    title: Vacation Workflow
+    description: API de gestion des demandes de cong�
+    version: 1.0.0
+server:
+  port: 8083
